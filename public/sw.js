@@ -1,5 +1,5 @@
 // Keep in sync with lib/pwa/version.ts (PWA_CACHE_NAME)
-const CACHE_NAME = 'illam-v14';
+const CACHE_NAME = 'illam-v15';
 const OFFLINE_URL = '/offline.html';
 
 // Only cache static, auth-independent assets.
@@ -13,6 +13,13 @@ const PRECACHE_ASSETS = [
   '/apple-touch-icon.png',
   '/icon.svg',
 ];
+
+// The only files served from the cache: the precached ones and images in public/.
+const STATIC_FILE = /\.(?:png|svg|ico|jpg|jpeg|webp|gif|woff2?)$/i;
+function isStaticAsset(pathname) {
+  if (pathname.startsWith('/rest/') || pathname.startsWith('/auth/') || pathname.startsWith('/storage/')) return false;
+  return PRECACHE_ASSETS.includes(pathname) || STATIC_FILE.test(pathname);
+}
 
 // Allow the page to trigger immediate activation via postMessage.
 self.addEventListener('message', (event) => {
@@ -90,7 +97,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Handle static assets - Cache First strategy
+  // Everything else goes to the network untouched: the data API (/rest/v1), sign-in (/auth/v1)
+  // and anything added later share this origin, and a cached answer from them is stale data.
+  // Version 14 cached every same-origin GET, so edits showed the old expense forever.
+  if (!isStaticAsset(url.pathname)) {
+    return;
+  }
+
+  // Static files: cache first.
   event.respondWith(
     caches.match(request).then((cachedResponse) => {
       if (cachedResponse) {
