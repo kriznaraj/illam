@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Bank-account statements (Kotak, HDFC) now add the spending no alert reported. Kotak emails
+  no alert for most UPI payments, so those spends were missing every month. When the month's
+  statement arrives, each debit that no expense, transfer or commitment accounts for is added
+  as an expense to review (tagged `auto`). The sweep to Kotak ActivMoney, deposits, card bills,
+  money to the other member, cash and investments are skipped. Dates before the auto-add cut
+  are never added. A line is decided once: re-sending a statement, or deleting an expense it
+  added, never adds it again. To fill earlier months, run `resendStatements` in that member's
+  script. Needs the new database migration, which `docker compose up -d` applies.
+
 ## 0.2.1 (2026-11-24)
 
 ### Fixed

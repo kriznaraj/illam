@@ -6,6 +6,8 @@ import { StatementBalanceService, type BalanceApplyOutcome, type BalanceResult, 
 import { CreditCardStatementService } from './CreditCardStatementService';
 import { TransferStatementService } from './TransferStatementService';
 import { StatementIncomeService } from './StatementIncomeService';
+import { BankStatementExpenseService } from './BankStatementExpenseService';
+import { bankOfSource } from '@/lib/statements/bankDebits';
 import { CommitmentService } from './CommitmentService';
 import { INCOME_KIND_LABEL } from './IncomeService';
 import { StatementSampleRepository, type StatementSampleWrite } from '@/lib/repositories/StatementSampleRepository';
@@ -125,6 +127,7 @@ export class StatementCaptureService extends BaseService {
   private cards: CreditCardStatementService;
   private transferStatements: TransferStatementService;
   private statementIncome: StatementIncomeService;
+  private bankExpenses: BankStatementExpenseService;
   private commitments: CommitmentService;
 
   constructor(supabase: SupabaseClient, private env: Record<string, string | undefined> = process.env) {
@@ -137,6 +140,7 @@ export class StatementCaptureService extends BaseService {
     this.cards = new CreditCardStatementService(supabase);
     this.transferStatements = new TransferStatementService(supabase);
     this.statementIncome = new StatementIncomeService(supabase);
+    this.bankExpenses = new BankStatementExpenseService(supabase);
     this.commitments = new CommitmentService(supabase);
   }
 
@@ -296,6 +300,8 @@ export class StatementCaptureService extends BaseService {
     // debit that is a premium or an EMI is claimed by its commitment, not read as anything else.
     const flows = await this.readMoneyFlows(request, statement);
     const { settled, refiled, contradicted } = await this.settleTransfers(request.owner, statement);
+    // After the transfers: a debit the statement settled as a transfer is not spending.
+    const addedExpenses = await this.addMissingExpenses(request, statement);
     // A filed transfer the statement proves went to the other person is refiled (with undo); only
     // one that could not be refiled is left for Madal's To-do.
     const contradiction =
@@ -332,6 +338,7 @@ export class StatementCaptureService extends BaseService {
         refiled.length > 0
           ? `${refiled.length} transfer${refiled.length === 1 ? '' : 's'} refiled as household (${refiled.map((t) => formatMoney(Number(t.amount), 'INR')).join(', ')})`
           : null,
+        addedExpenses > 0 ? `${addedExpenses} expense${addedExpenses === 1 ? '' : 's'} added for review (no alert)` : null,
         ...flows,
       ]
         .filter(Boolean)
@@ -387,6 +394,24 @@ export class StatementCaptureService extends BaseService {
     } catch (error) {
       this.warn('StatementCaptureService.settleTransfers', owner, error instanceof Error ? error.message : error);
       return { settled: 0, refiled: [], contradicted: [] };
+    }
+  }
+
+  /**
+   * Spending the statement shows that no alert reported (Kotak sends none for most UPI
+   * payments) becomes needs_review expenses. Returns how many were added. Best-effort: the
+   * balances are already applied, and a failure leaves the lines to the next re-send.
+   */
+  private async addMissingExpenses(request: CaptureRequest, statement: BalanceStatement): Promise<number> {
+    const bank = bankOfSource(request.sourceId);
+    const accounts = statement.balances.flatMap((b) => (b.lines ? [{ last4: b.last4, lines: b.lines }] : []));
+    if (!bank || accounts.length === 0) return 0;
+    try {
+      const outcome = await this.bankExpenses.addMissing({ inboxItemId: request.inboxItemId, owner: request.owner, bank, accounts });
+      return outcome.status === 'reconciled' ? outcome.added : 0;
+    } catch (error) {
+      this.warn('StatementCaptureService.addMissingExpenses', request.sourceId, error instanceof Error ? error.message : error);
+      return 0;
     }
   }
 

@@ -202,6 +202,12 @@ entry in `.env`, apply, and run `resendStatements` again. Duplicates are ignored
 | NPS (Protean) | NPS statements | `nps_protean` | ✓ |
 | Zerodha, Groww, INDmoney | Contract notes, holdings and statements | `zerodha`, `groww`, `indmoney` | ✓ |
 
+**Spends with no alert.** Some banks email no alert for small UPI payments (Kotak sends almost
+none). A bank-account statement fills that gap: each debit that no expense, transfer or
+commitment accounts for is added as an expense to review. Internal moves (Kotak's ActivMoney
+sweep, deposits), card bills, money to another member, cash and investments are left out. To fill
+past months, run `resendStatements`.
+
 The sender list lives in the app ([`lib/inbox/sources.ts`](../lib/inbox/sources.ts)), and the
 script fetches it on every run. **Adding a bank needs an Illam update but no change to anyone's
 script.** Mail from banks not on the list never leaves Gmail. To ask for a bank, use the

@@ -508,6 +508,24 @@ export interface StatementTransaction {
   updated_at: string;
 }
 
+/** One debit line of an emailed bank-account statement and how it settled against expenses. */
+export interface BankStatementLine {
+  id: string;
+  inbox_item_id: string;
+  owner: string;
+  account_last4: string;
+  line_no: number;
+  txn_date: string;
+  description: string;
+  merchant: string | null;
+  amount: number;
+  status: StatementTransactionStatus;
+  reason: string | null;
+  expense_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 /** What automation did with an inbox item. Written once; an item with `consumed` set is never re-processed. */
 export interface InboxConsumed {
   action:

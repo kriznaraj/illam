@@ -8,6 +8,24 @@ const inbox = vi.hoisted(() => ({ updateItem: vi.fn() }));
 const casImport = vi.hoisted(() => ({ apply: vi.fn() }));
 const balances = vi.hoisted(() => ({ apply: vi.fn() }));
 const cards = vi.hoisted(() => ({ syncSnapshotForMonth: vi.fn() }));
+const bankExpenses = vi.hoisted(() => ({ addMissing: vi.fn() }));
+const transferStatements = vi.hoisted(() => ({ settleFromStatement: vi.fn() }));
+
+vi.mock('../BankStatementExpenseService', () => ({
+  BankStatementExpenseService: class {
+    constructor() {
+      return bankExpenses as any;
+    }
+  },
+}));
+
+vi.mock('../TransferStatementService', () => ({
+  TransferStatementService: class {
+    constructor() {
+      return transferStatements as any;
+    }
+  },
+}));
 
 vi.mock('../StatementBalanceService', () => ({
   StatementBalanceService: class {
@@ -309,6 +327,45 @@ describe('StatementCaptureService.capture', () => {
         summary: `••1505 ₹1,86,000.00 · as on 31 Jul 2026 · Selvam updated for ${formatters.toFullDate('2026-08-01')}`,
         consumed: { action: 'statement_recorded', snapshot_date: '2026-08-01', at: expect.any(String) },
       });
+    });
+
+    // Kotak emails no alert for most UPI spends: the statement's own lines are their only record.
+    it('adds the spends the statement shows that no alert reported, and says how many', async () => {
+      const WITH_LINES = [
+        'Account Statement',
+        '01 Jul 2026 - 31 Jul 2026',
+        'Account No. 7311111505',
+        '#DateDescriptionChq/Ref. No.Withdrawal (Dr.)Deposit (Cr.)Balance',
+        '--Opening Balance---40,000.00',
+        '101 Jul 2026UPI/SOMEONE/YESB/UPIUPI-1231,000.0039,000.00',
+        'End of Statement',
+        'Account Summary',
+        'Savings Account (SA):40,000.0039,000.00',
+        'ActivMoney (AM):1,35,000.001,47,000.00',
+        'Total Balance (SA + AM):1,75,000.001,86,000.00',
+      ];
+      balances.apply.mockResolvedValue({
+        status: 'done',
+        snapshotDate: '2026-08-01',
+        results: [{ last4: '1505', status: 'applied', accountId: 'acc-kotak', amount: 186000 }],
+      });
+      transferStatements.settleFromStatement.mockResolvedValue({ matched: 0, settled: 0, recorded: 0, refiled: [], contradicted: [] });
+      bankExpenses.addMissing.mockResolvedValue({ status: 'reconciled', counts: { matched: 0, added: 1, unmatched: 0, ignored: 0 }, added: 1 });
+
+      await new StatementCaptureService({} as any, env).capture({
+        ...kotakRequest(),
+        attachments: [{ name: '73XXXXX111.pdf', contentType: 'application/pdf', base64: buildTestPdf(WITH_LINES, 'BOBB0101').toString('base64') }],
+      });
+
+      expect(bankExpenses.addMissing).toHaveBeenCalledWith({
+        inboxItemId: 'item-1',
+        owner: 'bob',
+        bank: 'Kotak Bank',
+        accounts: [{ last4: '1505', lines: [expect.objectContaining({ date: '2026-07-01', direction: 'debit', amount: 1000 })] }],
+      });
+      expect(inbox.updateItem).toHaveBeenCalledWith('item-1', expect.objectContaining({
+        summary: expect.stringContaining('1 expense added for review (no alert)'),
+      }));
     });
 
     it('records a statement read in full even when none of its accounts is in Selvam', async () => {
