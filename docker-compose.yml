@@ -47,6 +47,10 @@ services:
       PGRST_DB_ANON_ROLE: anon
       PGRST_JWT_SECRET: ${JWT_SECRET:?run node scripts/setup.mjs first}
       PGRST_DB_USE_LEGACY_GUCS: 'false'
+      # Keep idle database connections for 30 min (PostgREST's default is 30 s). Each new
+      # connection costs ~50 ms against a managed database, so the first screen after a pause
+      # was 0.3-0.5 s slower than the next. 30 min matches db-pool-max-lifetime.
+      PGRST_DB_POOL_MAX_IDLETIME: '1800'
     depends_on:
       migrate:
         condition: service_completed_successfully

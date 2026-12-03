@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- Edits to an expense showed the old values until the browser's cache was cleared. The offline
+  service worker kept a copy of every same-origin read, and since 0.2.0 the data API shares
+  Illam's address, so expense lists were served from that copy. It now caches only icons and
+  the offline page; updating clears what it stored.
+
+### Changed
+
+- Faster first open. Every page and API call checked the session with the login service; the
+  token is now checked in the app with `JWT_SECRET` (the login service is still asked when the
+  check cannot vouch for it, or when `JWT_SECRET` is not set). The launch splash now stays until
+  the app answers taps, instead of leaving after 3 seconds on a slow start, and no longer adds
+  0.7 seconds after the app is ready. Moving between pages no longer re-renders the whole app.
+- Faster after a pause: the data API keeps its database connections for 30 minutes instead of
+  30 seconds, so the first screen after a break no longer waits to reconnect (0.3 to 0.5 s on
+  a managed database). The home screen no longer asks for your profile and the inbox summary
+  twice.
+
 ## 0.2.2 (2026-12-03)
 
 ### Added

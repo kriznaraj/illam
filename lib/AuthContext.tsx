@@ -34,8 +34,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
   const [biometricLocked, setBiometricLocked] = useState(false);
   const lastProfileFetchRef = useRef<{ userId: string; at: number } | null>(null);
+  const profileRequestRef = useRef<string | null>(null);
   const router = useRouter();
   const pathname = usePathname();
+  // Read by the auth listener below, which subscribes once: re-subscribing on every page change
+  // replayed INITIAL_SESSION and re-rendered everything that reads the session.
+  const pathnameRef = useRef(pathname);
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
   const fetchUserProfile = async (userId: string) => {
     const ttlMs = 5 * 60 * 1000;
@@ -44,6 +51,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
       return;
     }
+    // On load the auth listener reports the session twice (INITIAL_SESSION, then SIGNED_IN);
+    // the second must not start a second request while the first is still out.
+    if (profileRequestRef.current === userId) return;
+    profileRequestRef.current = userId;
 
     try {
       const response = await fetch(`/api/users?id=${userId}`);
@@ -57,6 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Error fetching user profile:', error);
     } finally {
       lastProfileFetchRef.current = { userId, at: Date.now() };
+      profileRequestRef.current = null;
       setIsLoading(false);
     }
   };
@@ -91,14 +103,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } else {
         setCurrentUserState(null);
         setIsLoading(false);
-        if (pathname !== '/login') {
+        if (pathnameRef.current !== '/login') {
           router.push('/login');
         }
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [pathname, router]);
+  }, [router]);
 
   const login = (user: User) => {
     // This is now handled by Supabase Auth

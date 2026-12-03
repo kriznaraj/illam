@@ -39,6 +39,20 @@ function writeCache<T>(key: string, value: T): void {
 }
 
 /**
+ * Requests in flight, by cache key. Components that mount together and ask for the same key
+ * (the home page and the navigation badge both read the inbox summary) share one request.
+ */
+const inFlight = new Map<string, Promise<unknown>>();
+
+export function sharedFetch<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const pending = inFlight.get(key);
+  if (pending) return pending as Promise<T>;
+  const request = fetcher().finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
+  return request;
+}
+
+/**
  * Cached fetch hook backed by sessionStorage.
  * - Returns cached data instantly on revisit (no loading flash)
  * - Optionally fetches fresh data in background (revalidate: true)
@@ -67,7 +81,7 @@ export function useCachedFetch<T>(
 
   const doFetch = useCallback(async () => {
     try {
-      const result = await fetcherRef.current();
+      const result = (await sharedFetch(key, () => fetcherRef.current())) as T;
       writeCache(key, result);
       setData(result);
     } catch (err) {

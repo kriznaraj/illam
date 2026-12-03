@@ -184,8 +184,9 @@
 .fade-left { mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent); }
 .fade-x { mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent); }
 
-/* Launch splash (components/LaunchSplash.tsx): shown once per session, hidden after 3s even
-   if scripts never run. */
+/* Launch splash (components/LaunchSplash.tsx): shown once per session until the app is ready.
+   Hidden after 12s even if the app's scripts never load. Not sooner: on a slow first open, a
+   page that shows before it answers taps is worse than a splash. */
 #launch-splash { display: none; }
-:root[data-splash] #launch-splash { display: flex; animation: splash-out 0.3s ease 3s forwards; }
+:root[data-splash] #launch-splash { display: flex; animation: splash-out 0.3s ease 12s forwards; }
 @keyframes splash-out { to { opacity: 0; visibility: hidden; } }

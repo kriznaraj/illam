@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { SESSION_COOKIE_NAME, serverApiConfig } from '@/lib/api/config';
+import { isValidAccessToken } from '@/lib/api/accessToken';
 
 // The only /api routes reachable without a session. Each must authenticate the
 // request itself; keep this an exact-path list, never a prefix.
@@ -70,13 +71,7 @@ export async function proxy(request: NextRequest) {
     }
   );
 
-  // getUser() asks the auth server to verify the token (refreshing an expired one first).
-  // getSession() would only read the cookie, which anyone can forge; the data would still be
-  // safe behind PostgREST's own check, but the pages and routes here would open.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  const signedIn = Boolean(user);
+  const signedIn = await isSignedIn(supabase);
 
   // Protect API routes. Every /api/* route requires a session, apart from the
   // exact paths in SESSIONLESS_API_PATHS above, which verify their own
@@ -106,6 +101,28 @@ export async function proxy(request: NextRequest) {
   }
 
   return response;
+}
+
+/**
+ * Whether the request carries a real session. This runs before every page and API call, so it
+ * avoids the login service when it can: getSession() reads the cookie (refreshing an expired
+ * token first, the only time it calls out), and the token's signature is checked here with
+ * JWT_SECRET. The cookie alone proves nothing, since anyone can forge one; a token that does not
+ * verify here (or an install without JWT_SECRET) is put to the login service with getUser().
+ */
+async function isSignedIn(supabase: ReturnType<typeof createServerClient>): Promise<boolean> {
+  const secret = process.env.JWT_SECRET;
+  if (secret) {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) return false;
+    if (await isValidAccessToken(session.access_token, secret)) return true;
+  }
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return Boolean(user);
 }
 
 export const config = {
