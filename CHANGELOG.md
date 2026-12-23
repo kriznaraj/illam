@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.4 (2026-12-23)
+
+### Security
+
+- Updated dependencies with published fixes: `cross-spawn`, `minimatch`, `ws` and `semver`. All
+  are nested packages; `pnpm audit` reports nothing for this release.
+
+### Changed
+
+- Routine updates, among them Next.js 16.5, `papaparse` 5.7.1 (which reads your statements) and
+  the Supabase client 2.120.
+- The README links the website, the guides and the releases.
+
 ## 0.2.3 (2026-12-04)
 
 ### Fixed

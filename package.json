@@ -1,9 +1,9 @@
 {
   "name": "illam",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "Self-hostable household finance for Indian families: expenses, bank-mail inbox, statements and net worth.",
   "author": "Aatra (https://aatra.ai)",
-  "homepage": "https://github.com/kriznaraj/illam#readme",
+  "homepage": "https://illam.co.in",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kriznaraj/illam.git"

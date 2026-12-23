@@ -6,6 +6,21 @@
 Expenses, income, net worth and bank mail, for the whole family, on your own server.</p>
 
 <p align="center">
+  <a href="https://illam.co.in">Website</a> ·
+  <a href="https://aatra.ai/#cta">Request a demo</a> ·
+  <a href="docs/self-hosting.md">Self-hosting guide</a> ·
+  <a href="docs/gmail-sync.md">Gmail sync</a> ·
+  <a href="CHANGELOG.md">Changelog</a> ·
+  <a href="https://github.com/kriznaraj/illam/releases">Releases</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/kriznaraj/illam/releases/latest"><img src="https://img.shields.io/github/v/release/kriznaraj/illam" alt="Latest release"></a>
+  <a href="https://github.com/kriznaraj/illam/actions/workflows/ci.yml"><img src="https://github.com/kriznaraj/illam/actions/workflows/ci.yml/badge.svg" alt="CI status"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/kriznaraj/illam" alt="Licence: AGPL-3.0"></a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/home.png" width="49%" alt="Home: this month's spending, net worth and recent expenses">
   <img src="docs/screenshots/expenses.png" width="49%" alt="Expenses: spending by category with a month selector">
 </p>
@@ -102,7 +117,8 @@ a bank. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Made by
 
-Illam is an open-source project from [Aatra](https://aatra.ai). Contributions are welcome:
+Illam is an open-source project from [Aatra](https://aatra.ai). Project website:
+[illam.co.in](https://illam.co.in). Contributions are welcome:
 see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
